@@ -1,0 +1,152 @@
+TryHackMe - Pickle Rick 🥒
+🎯 Challenge Objective
+
+    The Pickle Rick challenge on TryHackMe simulates a vulnerable web environment where the attacker must:
+
+    Enumerate exposed services and directories.
+
+    Identify hidden credentials in files.
+
+    Gain access to a remote command execution panel.
+
+    Explore the system to retrieve secret key files.
+
+    Escalate privileges to root, exploiting misconfigurations in the system.
+
+    This type of challenge is highly relevant in penetration testing and security assessments, as it replicates real-world scenarios.
+
+🔍 1. Initial Enumeration
+    Source Code Inspection
+
+    On the homepage, checking the View Page Source, I found the following note:
+
+    Note to self, remember username!
+    Username: R1ckRul3s
+
+
+➡️ Possible valid username identified.
+
+    Nmap Port Scan
+    nmap -sV -p 80,443 10.10.173.79
+
+    Result:
+
+    80/tcp  open   http    Apache httpd 2.4.41 ((Ubuntu))
+    443/tcp closed https
+
+
+➡️ Only HTTP (port 80) was active.
+
+    Directory Enumeration with Gobuster
+    gobuster dir -u http://10.10.173.79/ -w /usr/share/dirb/wordlists/common.txt -x html,php,txt
+
+
+    Key findings:
+
+    /robots.txt → contained the string Wubbalubbadubdub (probable password).
+
+    /portal.php → redirected to /login.php (authentication system).
+
+    /assets/ → accessible directory, but with no critical files.
+
+➡️ At this stage, I had both a username and password, crucial for accessing the system.
+
+🔑 2. Portal Access
+
+    Username: R1ckRul3s
+
+    Password: Wubbalubbadubdub
+
+    With these credentials, I gained access to /portal.php, which provided a remote command execution panel.
+
+➡️ This feature is a critical vulnerability, enabling direct interaction with the system.
+
+🛠️ 3. Exploitation & Key Collection
+    First Key
+
+    Commands executed:
+
+    ls
+    cat Sup3rS3cretPickl3Ingred.txt
+
+
+    Result:
+
+    Key 1 → mr. meeseek hair
+
+    Second Key
+
+    Exploring /home/rick/:
+
+    ls -l /home/rick
+
+
+    Found the file second ingredients.
+
+    Since cat was disabled, I used tac:
+
+    tac /home/rick/second\ ingredients
+
+
+    Result:
+
+    Key 2 → 1 jerry tear
+
+➡️ Note: the backslash \ was necessary to handle the space in the filename.
+
+    Third Key (Privilege Escalation)
+
+    Checking sudo permissions:
+
+    sudo -l
+
+
+    Output:
+
+    The www-data user could execute any command as root without a password.
+
+➡️ This is a severe misconfiguration in /etc/sudoers, allowing immediate privilege escalation.
+
+    Listing /root/:
+
+    sudo ls -al /root/
+
+
+    Found the file 3rd.txt.
+
+    Reading its contents:
+
+    sudo tac /root/3rd.txt
+
+
+    Result:
+
+    Key 3 → fleeb juice
+
+📌 4. Conclusion
+
+    The challenge was successfully completed, demonstrating the practical application of:
+
+    Web Enumeration: using view-source, nmap and gobuster to uncover users, passwords, and hidden files.
+
+    Exploitation: accessing a vulnerable command execution panel to interact with the system.
+
+    Privilege Escalation: exploiting sudo misconfiguration to gain root access without a password.
+
+    Final Keys Retrieved:
+
+    mr. meeseek hair
+
+    1 jerry tear
+
+    fleeb juice
+
+🧩 Relevance
+
+    This exercise reinforced essential skills in cybersecurity and penetration testing, including:
+
+    The importance of systematic web enumeration.
+
+    Practical exploitation of exposed credentials and vulnerable panels.
+
+    The security risks of incorrect sudo configurations, a common issue in real-world systems.
